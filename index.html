@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>너른숲375 카페 - 메뉴 주문</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#3b3330; --sub:#8a7f78; --line:#e8e1d8;
+    --accent:#8c5e45; --accent-d:#6f4833; --hot:#d9534f; --ice:#3d8fc4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+  header{text-align:center;padding:28px 16px 10px}
+  header h1{font-size:26px;letter-spacing:-.5px}
+  header p{color:var(--sub);font-size:13px;margin-top:6px}
+  #status{text-align:center;font-size:12px;color:var(--sub);margin-top:4px}
+  #status.on{color:#3a8f4a}
+  #status.err{color:var(--hot)}
+  .tools{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+  .search{width:100%;max-width:720px;display:block;margin:0 auto 10px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fff;outline:none}
+  .tabs{display:flex;gap:8px;overflow-x:auto;max-width:720px;margin:0 auto;padding-bottom:2px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer;color:var(--ink)}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .cat-title{font-size:15px;font-weight:700;margin:20px 0 10px;display:flex;align-items:baseline;gap:8px}
+  .cat-title small{color:var(--sub);font-weight:400;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .item.sold{opacity:.5}
+  .name{font-weight:600;font-size:16px}
+  .name .note{font-size:11px;color:var(--hot);margin-left:6px;font-weight:500}
+  .price{color:var(--accent-d);font-weight:700}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .temps{display:flex;gap:6px}
+  .temp{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--sub)}
+  .temp.on.HOT{background:var(--hot);border-color:var(--hot);color:#fff}
+  .temp.on.ICE{background:var(--ice);border-color:var(--ice);color:#fff}
+  .add{padding:7px 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;cursor:pointer}
+  .add:hover{background:var(--accent-d)}
+  .add:disabled{background:#bbb;cursor:not-allowed}
+  .empty{text-align:center;color:var(--sub);padding:40px 0}
+  .namebox{max-width:720px;margin:0 auto;padding:0 16px 4px;display:flex;gap:8px;align-items:center;font-size:14px}
+  .namebox input{flex:1;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fff;outline:none}
+  .namebox .hint{color:var(--hot);font-size:12px;white-space:nowrap}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--accent-d);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;z-index:20}
+  .bar b{font-size:17px}
+  .badge{background:#fff;color:var(--accent-d);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;margin-right:8px}
+
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:30}
+  .sheet-bg.open{display:block}
+  .sheet{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;max-height:85vh;display:flex;flex-direction:column}
+  .sheet h2{font-size:18px;padding:18px 18px 10px}
+  .lines{overflow-y:auto;padding:0 18px;flex:1}
+  .group{padding:10px 0;border-bottom:2px solid var(--line)}
+  .group-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:4px}
+  .group-h .sub{color:var(--accent-d)}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .line:last-child{border-bottom:none}
+  .line .t{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;color:#fff;margin-right:6px}
+  .t.HOT{background:var(--hot)} .t.ICE{background:var(--ice)}
+  .qty{display:flex;align-items:center;gap:8px}
+  .qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
+  .del{border:none;background:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;margin-top:4px}
+  .foot{padding:14px 18px 20px;border-top:1px solid var(--line)}
+  .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:12px}
+  .btns{display:flex;gap:8px}
+  .btns button{flex:1;padding:13px;border-radius:10px;border:none;font-size:15px;cursor:pointer}
+  .primary{background:var(--accent);color:#fff}
+  .ghost{background:#eee;color:var(--ink)}
+  .receipt{white-space:pre-wrap;background:var(--bg);padding:14px;border-radius:10px;font-size:14px;line-height:1.7;margin:0 18px 12px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1}
+  footer{text-align:center;color:var(--sub);font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ 너른숲375 카페</h1>
+  <p>이름을 적고 메뉴를 담으면 주문자별로 모여요</p>
+  <div id="status">연결 확인 중...</div>
+</header>
+
+<div class="tools">
+  <div class="namebox"><span>주문자</span><input id="who" placeholder="이름을 입력하세요"><span class="hint" id="hint"></span></div>
+  <input class="search" id="search" placeholder="메뉴 검색 (예: 라떼, 에이드)">
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<main id="menu"></main>
+
+<footer>가격 단위: 원 · 메뉴판 사진 기준 · 주문은 실시간으로 모든 기기에 공유됩니다</footer>
+
+<div class="bar" id="bar" style="display:none">
+  <div><span class="badge" id="cnt">0</span>장바구니 보기</div>
+  <b id="barTotal">0원</b>
+</div>
+
+<div class="sheet-bg" id="bg">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK (Realtime Database) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+/* ===== 1. Firebase 설정 =====
+   Firebase 콘솔 > 프로젝트 설정 > 웹 앱에서 복사한 값을 아래에 붙여넣으세요. */
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "YOUR_APP_ID"
+};
+
+/* 하루 단위 주문방: 날짜별로 자동 분리 (예: orders/2026-12-01) */
+const todayKey = () => {
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+};
+const ROOM = 'orders/' + todayKey();
+
+/* ===== 2. 메뉴 데이터 (메뉴판 사진 기반) ===== */
+const HI = ['HOT','ICE'], I = ['ICE'], H = ['HOT'];
+const MENU = [
+  { cat:'COFFEE', label:'커피', items:[
+    {n:'에스프레소', p:3.0, t:HI},
+    {n:'아메리카노', p:3.0, t:HI},
+    {n:'카페라떼',   p:3.5, t:HI},
+    {n:'카푸치노',   p:3.5, t:H, note:'only hot'},
+    {n:'카페모카',   p:4.0, t:HI},
+    {n:'바닐라라떼', p:4.0, t:HI},
+    {n:'연유라떼',   p:4.0, t:HI},
+  ]},
+  { cat:'DECAFFEINE', label:'디카페인', items:[
+    {n:'콜드브루 커피', p:3.5, t:HI},
+    {n:'콜드브루 라떼', p:4.0, t:HI},
+  ]},
+  { cat:'NON-COFFEE', label:'논커피', items:[
+    {n:'초코라떼',   p:4.0, t:HI},
+    {n:'녹차라떼',   p:4.0, t:HI},
+    {n:'밀크티라떼', p:4.0, t:HI},
+    {n:'흑임자라떼', p:4.0, t:HI},
+    {n:'토피넛라떼', p:4.0, t:HI},
+    {n:'칡라떼',     p:4.5, t:HI},
+    {n:'팥라떼',     p:5.0, t:I, sold:true},
+    {n:'미숫가루',   p:5.0, t:I, note:'only ice'},
+  ]},
+  { cat:'ADE', label:'에이드', items:[
+    {n:'매실에이드',   p:5.0, t:I},
+    {n:'레몬에이드',   p:5.0, t:I},
+    {n:'자몽에이드',   p:5.0, t:I},
+    {n:'한라봉에이드', p:5.0, t:I},
+    {n:'오미자에이드', p:5.0, t:I},
+    {n:'청포도에이드', p:5.0, t:I},
+  ]},
+  { cat:'SMOOTHIE', label:'스무디', items:[
+    {n:'딸기스무디',         p:5.0, t:I},
+    {n:'블루베리스무디',     p:5.0, t:I},
+    {n:'요거트 스무디',      p:5.0, t:I},
+    {n:'블루베리 요거트 스무디', p:5.0, t:I},
+    {n:'딸기 요거트 스무디', p:5.0, t:I},
+  ]},
+  { cat:'TEA', label:'티', items:[
+    {n:'캐모마일',     p:3.5, t:HI},
+    {n:'페퍼민트',     p:3.5, t:HI},
+    {n:'얼그레이',     p:3.5, t:HI},
+    {n:'히비스커스',   p:3.5, t:HI},
+    {n:'복숭아아이스티', p:3.5, t:HI},
+    {n:'자몽차',       p:4.5, t:HI},
+    {n:'매실차',       p:4.5, t:HI},
+    {n:'레몬차',       p:4.5, t:HI},
+    {n:'오미자차',     p:4.5, t:HI},
+    {n:'애플시나몬',   p:4.5, t:HI},
+  ]},
+];
+
+/* ===== 3. 상태 ===== */
+const won = n => n.toLocaleString('ko-KR') + '원';
+const $ = id => document.getElementById(id);
+let activeCat = 'ALL', query = '';
+let cart = {};              // 주문 목록 (Firebase 와 동기화) { pushId: {who,name,temp,price,qty} }
+let who = localStorage.getItem('who375') || '';
+const picked = {};
+let db = null, ordersRef = null, firebaseReady = false;
+
+/* ===== 4. 공통 유틸 ===== */
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1400); }
+function setStatus(text, cls=''){ const s=$('status'); s.textContent=text; s.className=cls; }
+function saveWho(){ localStorage.setItem('who375', who); }
+
+const cartArr = () => Object.entries(cart).map(([id,v]) => ({id, ...v}));
+const totalQty = (list=cartArr()) => list.reduce((a,c)=>a+c.qty,0);
+const totalPrice = (list=cartArr()) => list.reduce((a,c)=>a+c.qty*c.price,0);
+function groups(){
+  const g = {};
+  cartArr().forEach(c => { (g[c.who] ||= []).push(c); });
+  return g;
+}
+
+/* ===== 5. Firebase 연결 ===== */
+function initFirebase(){
+  const configured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_');
+  if(!configured){
+    setStatus('⚠ Firebase 설정이 필요합니다 (FIREBASE_CONFIG 입력 전)', 'err');
+    return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    ordersRef = db.ref(ROOM);
+    firebaseReady = true;
+    // 실시간 구독: 다른 기기에서 추가·수정·삭제되면 즉시 반영
+    ordersRef.on('value', snap => {
+      cart = snap.val() || {};
+      setStatus('● 실시간 연결됨 (' + todayKey() + ')', 'on');
+      renderAll();
+    }, err => setStatus('연결 오류: ' + err.message, 'err'));
+  }catch(e){
+    setStatus('연결 오류: ' + e.message, 'err');
+  }
+}
+
+/* 쓰기 헬퍼: Firebase 가 준비돼야만 저장 */
+function requireDb(){
+  if(!firebaseReady){ toast('Firebase 설정 후 사용할 수 있어요'); return false; }
+  return true;
+}
+function addToCart(it, temp){
+  if(!requireDb()) return;
+  // 같은 사람·메뉴·온도가 있으면 수량 증가
+  const found = cartArr().find(c => c.who===who && c.name===it.n && c.temp===temp);
+  if(found){
+    ordersRef.child(found.id).update({qty: found.qty+1});
+  }else{
+    ordersRef.push({who, name:it.n, temp, price:it.p*1000, qty:1, at: Date.now()});
+  }
+  toast(`${who}님 · ${it.n} (${temp}) 담았어요`);
+}
+function changeQty(id, delta){
+  if(!requireDb()) return;
+  const c = cart[id]; if(!c) return;
+  const next = c.qty + delta;
+  if(next<=0) ordersRef.child(id).remove();
+  else ordersRef.child(id).update({qty: next});
+}
+function removeWho(name){
+  if(!requireDb()) return;
+  cartArr().filter(c => c.who===name).forEach(c => ordersRef.child(c.id).remove());
+}
+function clearAll(){
+  if(!requireDb()) return;
+  if(!confirm('모든 주문을 비울까요?')) return;
+  ordersRef.remove();
+}
+
+/* ===== 6. 화면 렌더링 ===== */
+function renderTabs(){
+  const all = [{cat:'ALL',label:'전체'}, ...MENU];
+  $('tabs').innerHTML = all.map(c =>
+    `<button class="tab ${c.cat===activeCat?'on':''}" data-c="${c.cat}">${c.label}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { activeCat=b.dataset.c; renderTabs(); renderMenu(); });
+}
+
+function renderMenu(){
+  let html = '';
+  MENU.forEach(sec => {
+    if(activeCat!=='ALL' && activeCat!==sec.cat) return;
+    const items = sec.items.filter(i => i.n.replace(/\s/g,'').includes(query.replace(/\s/g,'')));
+    if(!items.length) return;
+    html += `<div class="cat-title">${sec.label}<small>${sec.cat}</small></div><div class="grid">`;
+    items.forEach(it => {
+      const key = sec.cat + '|' + it.n;
+      const cur = picked[key] && it.t.includes(picked[key]) ? picked[key] : it.t[0];
+      picked[key] = cur;
+      html += `<div class="item ${it.sold?'sold':''}">
+        <div class="row"><div class="name">${it.n}${it.note?`<span class="note">${it.note}</span>`:''}${it.sold?'<span class="note">임시품절</span>':''}</div>
+        <div class="price">${won(it.p*1000)}</div></div>
+        <div class="row">
+          <div class="temps">${it.t.map(t=>`<button class="temp ${t} ${t===cur?'on':''}" data-k="${key}" data-t="${t}" ${it.t.length===1?'disabled':''}>${t}</button>`).join('')}</div>
+          <button class="add" data-k="${key}" ${it.sold?'disabled':''}>담기</button>
+        </div></div>`;
+    });
+    html += '</div>';
+  });
+  $('menu').innerHTML = html || '<div class="empty">검색 결과가 없어요 🥲</div>';
+
+  $('menu').querySelectorAll('.temp').forEach(b => b.onclick = () => { picked[b.dataset.k]=b.dataset.t; renderMenu(); });
+  $('menu').querySelectorAll('.add').forEach(b => b.onclick = () => {
+    if(!who){ $('hint').textContent='← 이름을 먼저 입력하세요'; $('who').focus(); toast('주문자 이름을 먼저 입력해 주세요'); return; }
+    const [cat,name] = b.dataset.k.split('|');
+    const it = MENU.find(s=>s.cat===cat).items.find(i=>i.n===name);
+    addToCart(it, picked[b.dataset.k]);
+  });
+}
+
+function updateBar(){
+  $('bar').style.display = totalQty() ? 'flex' : 'none';
+  $('cnt').textContent = totalQty();
+  $('barTotal').textContent = won(totalPrice());
+}
+
+function openCart(){
+  $('bg').classList.add('open');
+  renderCart();
+}
+function renderCart(){
+  if(!totalQty()){ closeCart(); return; }
+  const g = groups();
+  const body = Object.keys(g).map(name => {
+    const list = g[name];
+    const rows = list.map(c => `<div class="line">
+        <div><span class="t ${c.temp}">${c.temp}</span>${c.name}<div style="color:var(--sub);font-size:12px;margin-top:3px">${won(c.price)}</div></div>
+        <div class="qty"><button data-id="${c.id}" data-d="-1">−</button><b>${c.qty}</b><button data-id="${c.id}" data-d="1">+</button></div>
+        <b style="min-width:70px;text-align:right">${won(c.price*c.qty)}</b>
+      </div>`).join('');
+    return `<div class="group">
+      <div class="group-h"><span>👤 ${name}</span><span class="sub">${totalQty(list)}잔 · ${won(totalPrice(list))}</span></div>
+      ${rows}
+      <div style="text-align:right"><button class="del" data-who="${name}">${name} 주문 삭제</button></div>
+    </div>`;
+  }).join('');
+  $('sheet').innerHTML = `
+    <h2>🛒 장바구니</h2>
+    <div class="lines">${body}</div>
+    <div class="foot">
+      <div class="total"><span>전체 합계 (${Object.keys(g).length}명 · ${totalQty()}잔)</span><span>${won(totalPrice())}</span></div>
+      <div class="btns">
+        <button class="ghost" id="clear">전체 비우기</button>
+        <button class="primary" id="order">주문서 만들기</button>
+      </div>
+    </div>`;
+  $('sheet').querySelectorAll('.qty button').forEach(b => b.onclick = () => changeQty(b.dataset.id, +b.dataset.d));
+  $('sheet').querySelectorAll('.del').forEach(b => b.onclick = () => removeWho(b.dataset.who));
+  $('clear').onclick = clearAll;
+  $('order').onclick = showReceipt;
+}
+
+function receiptText(){
+  const g = groups();
+  const blocks = Object.keys(g).map(name => {
+    const list = g[name];
+    const lines = list.map(c => `  • ${c.name} (${c.temp}) × ${c.qty}  ${won(c.price*c.qty)}`);
+    return `[${name}]\n${lines.join('\n')}\n  소계: ${totalQty(list)}잔 / ${won(totalPrice(list))}`;
+  });
+  return `[너른숲375 카페 주문]\n\n${blocks.join('\n\n')}\n──────────────\n총 ${Object.keys(g).length}명 · ${totalQty()}잔 / ${won(totalPrice())}`;
+}
+
+function showReceipt(){
+  $('sheet').innerHTML = `
+    <h2>🧾 주문서</h2>
+    <div class="receipt">${receiptText()}</div>
+    <div class="foot"><div class="btns">
+      <button class="ghost" id="back">← 수정</button>
+      <button class="primary" id="copy">복사하기</button>
+    </div></div>`;
+  $('back').onclick = openCart;
+  $('copy').onclick = async () => {
+    try{ await navigator.clipboard.writeText(receiptText()); toast('주문서를 복사했어요. 카운터에 보여주세요!'); }
+    catch(e){ toast('복사에 실패했어요. 직접 선택해 복사해 주세요.'); }
+  };
+}
+
+function renderAll(){
+  updateBar();
+  if($('bg').classList.contains('open')){
+    // 주문서 화면이 아니면 장바구니 갱신
+    if($('sheet').querySelector('.lines')) renderCart();
+  }
+}
+
+function closeCart(){ $('bg').classList.remove('open'); }
+$('bar').onclick = openCart;
+$('bg').onclick = e => { if(e.target===$('bg')) closeCart(); };
+$('search').oninput = e => { query = e.target.value.trim(); renderMenu(); };
+
+$('who').value = who;
+$('who').oninput = e => { who = e.target.value.trim(); $('hint').textContent=''; saveWho(); };
+
+renderTabs(); renderMenu(); updateBar();
+initFirebase();
+</script>
+</body>
+</html>
